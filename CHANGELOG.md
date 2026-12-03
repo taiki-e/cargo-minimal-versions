@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Commit `Cargo.lock` to the repository. ([#55](https://github.com/taiki-e/cargo-minimal-versions/pull/55))
+
 ## [0.1.39] - 2026-11-22
 
 - Fix an issue where `-q`/`--quiet` is not forwarded to `cargo update`. ([#40](https://github.com/taiki-e/cargo-minimal-versions/issues/40))
