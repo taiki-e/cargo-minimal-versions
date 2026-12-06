@@ -33,6 +33,7 @@ termcolor = "1"
 toml_edit = "0.25"
 
 [dev-dependencies]
+tempfile = { version = "3", default-features = false }
 taiki-e-test-helper = { version = "0.2", features = ["cli", "doc", "git"] }
 
 [lints]

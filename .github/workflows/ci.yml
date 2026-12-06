@@ -32,56 +32,29 @@ concurrency:
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@d60460d9e528f301ee0294c6eb37f00be9cca176 # 2026.12.6
     permissions:
       security-events: write # for github/codeql-action/*
-  codeql:
+  test:
     needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/codeql.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
+    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@d60460d9e528f301ee0294c6eb37f00be9cca176 # 2026.12.6
     permissions:
       security-events: write # for github/codeql-action/*
     with:
-      language: rust
-  miri:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-miri.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
-  msrv:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-msrv.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
-  release-dry-run:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-release-dry-run.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
+      no-std: false
 
-  test:
+  test-compat:
+    name: test (1.34)
     needs: tidy
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - rust: stable
-          - rust: beta
-          - rust: nightly
-          - rust: nightly
-            os: macos-latest
-          - rust: nightly
-            os: windows-latest
-    runs-on: ${{ matrix.os || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
       - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
         with:
-          tool: rust@${{ matrix.rust }},cargo-hack,cargo-minimal-versions
+          tool: rust@nightly,cargo-hack
           fallback: none
-      - run: cargo test --workspace --all-features
-      - run: cargo hack build --workspace --no-private --feature-powerset --no-dev-deps
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features --direct
-      - run: cargo install -f --path . --debug
-      - run: cargo minimal-versions check --workspace --no-private --detach-path-deps=skip-exact --all-features -v
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features -v
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features -v --direct
-      - run: cargo minimal-versions test --workspace --all-features -v
+      - run: cargo install --path . --locked --debug
       - run: |
           retry() {
             for i in {1..10}; do
@@ -96,13 +69,9 @@ jobs:
           retry git clone --depth 1 https://github.com/taiki-e/portable-atomic.git
           cd -- portable-atomic
           toolchain=1.34
-          if [[ "$(uname -s)" == 'Darwin' ]]; then
-            toolchain=1.54 # https://github.com/rust-lang/rust/issues/105167
-          fi
           retry rustup toolchain add "${toolchain}" --no-self-update
           RUSTC_BOOTSTRAP=1 cargo +"${toolchain}" minimal-versions build --workspace --no-private -v
           RUSTC_BOOTSTRAP=1 cargo +"${toolchain}" minimal-versions build --workspace --no-private --detach-path-deps=all -v
-        if: startsWith(matrix.rust, 'nightly')
 
   test-no-rustup:
     name: test (no rustup)

@@ -1,0 +1,14 @@
+[package]
+name = "workspace"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+members = ["itoa"]
+
+[dependencies]
+# With --detach-path-deps 1.0.0 (crates.io) is selected, otherwise 1.0.99 (local) is selected.
+itoa = { version = "1", path = "itoa", optional = true }
+
+[dev-dependencies]
+semver = "1"
